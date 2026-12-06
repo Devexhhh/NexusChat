@@ -1,125 +1,168 @@
-"use client";
+import { ArrowRight } from "lucide-react";
+import { Wordmark } from "./components/Wordmark";
+import { SiteNav } from "./components/SiteNav";
+import { HeroDemo } from "./components/landing/HeroDemo";
+import { JoinInline } from "./components/landing/JoinInline";
+import { LiveCount } from "./components/landing/LiveCount";
+import { HeroBackdrop } from "./components/landing/HeroBackdrop";
+import { FeatureTabs } from "./components/landing/FeatureTabs";
+import { Beam, HeroTitle, MagnetLink, Tile } from "./components/landing/Effects";
 
-import { useEffect, useRef, useState } from "react";
-import { JoinScreen } from "./components/JoinScreen";
-import { ChatArea, Message } from "./components/ChatArea";
-import { Sidebar } from "./components/Sidebar";
-import { Footer } from "./components/Footer";
-import { Navbar } from "./components/Navbar";
-import { CircuitGrid } from "./components/CircuitGrid";
+const PROMISES = [
+  {
+    title: "Held in memory, never on disk",
+    body: "Messages live in the server's memory while the room is open. There's no database to leak and nothing to back up.",
+  },
+  {
+    title: "Deleted the moment it empties",
+    body: "When the last person leaves, the room, its code and every message are removed. They can't be reopened.",
+  },
+  {
+    title: "Honest about encryption",
+    body: "Traffic is encrypted between you and the server, which passes messages on to the room. It isn't end-to-end encrypted.",
+  },
+];
 
-export default function Home() {
+const QUESTIONS = [
+  {
+    q: "Why does connecting sometimes take a while?",
+    a: "Nexus runs on a free server that goes to sleep after about 15 minutes with nobody around. The first visit after that wakes it up, which can take 30 to 60 seconds. You can type your name while it starts.",
+  },
+  {
+    q: "What happens if I refresh or lose signal?",
+    a: "Nexus reconnects on its own and puts you back in the same room, with the recent messages you missed.",
+  },
+  {
+    q: "How many people can be in a room?",
+    a: "Up to 50 at once. There's no limit on how many rooms can be open.",
+  },
+  {
+    q: "Can two people use the same name?",
+    a: "Not in the same room. If a name is taken, you'll be asked to pick another one.",
+  },
+  {
+    q: "Can I get a room back after it closes?",
+    a: "No. Once everyone has left, the room is gone for good. Open a new one and share the new link.",
+  },
+];
 
-  const wsRef = useRef<WebSocket | null>(null);
-
-  const [connected, setConnected] = useState(false);
-  const [joined, setJoined] = useState(false);
-
-  const [username, setUsername] = useState("");
-  const [roomId, setRoomId] = useState("");
-
-  const [messages, setMessages] = useState<{ type: string, username?: string, message: string, time?: string }[]>([]);
-  const [users, setUsers] = useState<string[]>([]);
-  const [input, setInput] = useState("");
-
-  useEffect(() => {
-    if (wsRef.current) return;
-    const ws = new WebSocket(
-      process.env.NEXT_PUBLIC_WS_URL!
-    );
-    wsRef.current = ws;
-    ws.onopen = () => { setConnected(true); };
-    ws.onmessage = (event) => {
-      const data = JSON.parse(event.data);
-      if (data.type === "room_created") { setRoomId(data.roomId); setJoined(true); }
-      if (data.type === "joined") { setJoined(true); }
-      if (data.type === "message") {
-        setMessages(prev => [...prev, {
-          type: "chat", username: data.username, message: data.message,
-          time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
-        }]);
-      }
-      if (data.type === "system") { setMessages(prev => [...prev, { type: "system", message: data.message }]); }
-      if (data.type === "presence") { setUsers(data.users); }
-      if (data.type === "error") { alert("⚠️ " + data.message); }
-    };
-    ws.onclose = () => { setConnected(false); setJoined(false); wsRef.current = null; };
-    ws.onerror = (err) => {
-      console.error("WebSocket error:", err);
-    };
-    return () => { ws.close(); };
-
-  }, []);
-
-  function send(data: any) {
-    if (!wsRef.current || wsRef.current.readyState !== WebSocket.OPEN) return;
-    wsRef.current.send(JSON.stringify(data));
-  }
-
-  function createRoom() { if (username.trim()) send({ type: "create", username: username.trim() }); }
-  function joinRoom() { if (username.trim() && roomId.trim()) send({ type: "join", roomId: roomId.trim(), username: username.trim() }); }
-  function sendMessage() { if (!connected || !roomId || !input.trim()) return; send({ type: "message", message: input }); setInput(""); }
-
+export default function Landing() {
   return (
-    <div className="h-screen overflow-hidden flex flex-col bg-[#03000a] text-[#e0d0ff] selection:bg-cyan-500/20 font-mono relative">
+    <div className="relative isolate min-h-dvh overflow-x-clip">
+      <HeroBackdrop />
 
-      {/* ── GRID OVERLAY ── */}
-      {/* <div className="pointer-events-none fixed inset-0 z-0 grid-bg" /> */}
-      <CircuitGrid />
+      <SiteNav onLanding />
 
-      {/* ── AMBIENT GLOWS ── */}
-      <div className="pointer-events-none fixed inset-0 z-0 overflow-hidden">
-        <div className="absolute -top-1/3 -left-1/4 w-1/2 aspect-square bg-violet-900/15 blur-[160px] rounded-full" />
-        <div className="absolute -bottom-1/3 -right-1/4 w-1/2 aspect-square bg-cyan-900/10 blur-[180px] rounded-full" />
-        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-1/3 aspect-square bg-violet-800/8 blur-[120px] rounded-full" />
-      </div>
+      <main className="relative">
+        {/* ── Hero: fills the first screen, copy centred in the viewport ── */}
+        <section className="mx-auto flex min-h-[calc(100dvh-4.5rem)] max-w-6xl flex-col items-center justify-center px-5 pb-[4.5rem] text-center sm:px-8">
+          <LiveCount />
 
-      {/* ── SCANLINE ── */}
-      <div className="pointer-events-none fixed inset-0 z-0 overflow-hidden">
-        <div className="absolute left-0 right-0 h-px bg-linear-to-r from-transparent via-cyan-400/30 to-transparent"
-          style={{ animation: "scanline 6s linear infinite", top: "-2px" }} />
-      </div>
-
-      {/* ── CORNER BRACKETS ── */}
-      <span className="hidden sm:block pointer-events-none fixed top-16 left-4 w-8 h-8 border-t-2 border-l-2 border-cyan-400/30 z-40" />
-      <span className="hidden sm:block pointer-events-none fixed top-16 right-4 w-8 h-8 border-t-2 border-r-2 border-cyan-400/30 z-40" />
-      <span className="hidden sm:block pointer-events-none fixed bottom-17 left-4 w-8 h-8 border-b-2 border-l-2 border-violet-500/30 z-40" />
-      <span className="hidden sm:block pointer-events-none fixed bottom-17 right-4 w-8 h-8 border-b-2 border-r-2 border-violet-500/30 z-40" />
-
-      {/* ── NAVBAR ── */}
-      <Navbar />
-
-      {/* ── MAIN ── */}
-      <main className="relative z-10 flex-1 min-h-0 flex flex-col items-center justify-center px-4 sm:px-8 py-4 overflow-y-auto">
-        {!joined ? (
-          <JoinScreen
-            username={username}
-            setUsername={setUsername}
-            roomId={roomId}
-            setRoomId={setRoomId}
-            connected={connected}
-            createRoom={createRoom}
-            joinRoom={joinRoom}
+          <HeroTitle
+            text="Chat rooms that vanish when everyone leaves"
+            className="font-display mt-8 max-w-[17ch] text-[clamp(2.5rem,5.6vw,4.4rem)] leading-[1.02]"
           />
-        ) : (
-          <div className="w-full max-w-6xl h-full flex flex-col lg:flex-row gap-4 sm:gap-5 relative animate-fade-in">
-            <ChatArea
-              roomId={roomId}
-              username={username}
-              messages={messages as Message[]}
-              input={input}
-              setInput={setInput}
-              connected={connected}
-              sendMessage={sendMessage}
-            />
-            <Sidebar users={users} username={username} />
+
+          <p className="measure mt-6 text-[1rem] text-steel sm:text-[1.075rem]">
+            Pick a name, open a room, send the link. No sign-up and no history. When the last person leaves, the room
+            and every message in it are deleted.
+          </p>
+
+          <div className="mt-10 flex w-full flex-col items-center justify-center gap-3 sm:flex-row">
+            <MagnetLink href="/chat" className="btn btn-cream px-6">
+              Open a room <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            </MagnetLink>
+            <JoinInline />
           </div>
-        )}
+        </section>
+
+        {/* ── Product preview ── */}
+        <section className="mx-auto max-w-6xl px-5 sm:px-8" aria-label="Preview of a room">
+          <div className="relative mx-auto w-full max-w-5xl">
+            <HeroDemo />
+            <div className="pointer-events-none absolute inset-0 overflow-hidden rounded-[10px]">
+              <Beam />
+            </div>
+          </div>
+        </section>
+
+        {/* ── How it works ── */}
+        <section id="how" className="scroll-mt-20">
+          <div className="mx-auto max-w-6xl px-5 pt-32 pb-28 sm:px-8 lg:pt-44">
+            <div className="mb-14 max-w-2xl">
+              <h2 className="font-display text-[clamp(1.9rem,3.4vw,2.75rem)]">A room for the conversation, and only the conversation</h2>
+              <p className="measure mt-5 text-steel">
+                Nexus does one thing: it gives a few people a place to talk for as long as they need, then forgets them.
+              </p>
+            </div>
+            <FeatureTabs />
+          </div>
+        </section>
+
+        {/* ── Privacy ── */}
+        <section id="privacy" className="scroll-mt-20 border-t hairline">
+          <div className="mx-auto max-w-6xl px-5 py-28 sm:px-8">
+            <h2 className="font-display max-w-[18ch] text-[clamp(1.9rem,3.4vw,2.75rem)]">What happens to your messages</h2>
+            <div className="mt-12 grid gap-4 md:grid-cols-3">
+              {PROMISES.map(p => (
+                <Tile key={p.title}>
+                  <h3 className="relative z-[2] text-[1rem] font-semibold">{p.title}</h3>
+                  <p className="relative z-[2] mt-3 text-[0.9rem] leading-relaxed text-steel">{p.body}</p>
+                </Tile>
+              ))}
+            </div>
+            <p className="mt-8 text-[0.9rem] text-steel">
+              Your name is remembered in your own browser so you don&apos;t retype it. There are no accounts, cookies or
+              trackers.
+            </p>
+          </div>
+        </section>
+
+        {/* ── Questions ── */}
+        <section id="questions" className="scroll-mt-20 border-t hairline">
+          <div className="mx-auto grid max-w-6xl gap-12 px-5 py-28 sm:px-8 lg:grid-cols-[1fr_1.5fr] lg:gap-20">
+            <h2 className="font-display text-[clamp(1.9rem,3.4vw,2.75rem)]">Questions</h2>
+            <div className="border-t hairline">
+              {QUESTIONS.map(item => (
+                <details key={item.q} className="group border-b hairline">
+                  <summary className="flex cursor-pointer list-none items-center justify-between gap-6 rounded-sm py-4 text-[0.975rem] transition-colors hover:text-cream [&::-webkit-details-marker]:hidden">
+                    {item.q}
+                    <svg
+                      width="14"
+                      height="14"
+                      viewBox="0 0 14 14"
+                      className="shrink-0 text-steel transition-transform duration-300 group-open:rotate-45"
+                      aria-hidden="true"
+                    >
+                      <path d="M7 1v12M1 7h12" stroke="currentColor" strokeWidth="1.4" />
+                    </svg>
+                  </summary>
+                  <p className="measure pb-6 text-steel">{item.a}</p>
+                </details>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* ── Closing ── */}
+        <section className="relative border-t hairline">
+          <div className="mx-auto flex max-w-6xl flex-col items-center px-5 py-32 text-center sm:px-8">
+            <h2 className="font-display max-w-[16ch] text-[clamp(2.1rem,4.2vw,3.25rem)]">Say what you need to say. Then let it go.</h2>
+            <div className="mt-10">
+              <MagnetLink href="/chat" className="btn btn-cream px-7">
+                Open a room <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              </MagnetLink>
+            </div>
+          </div>
+        </section>
       </main>
 
-      {/* ── FOOTER ── */}
-      <Footer />
-
+      <footer className="border-t hairline">
+        <div className="mx-auto flex max-w-6xl flex-col gap-4 px-5 py-8 text-[0.85rem] text-steel sm:flex-row sm:items-center sm:justify-between sm:px-8">
+          <Wordmark />
+          <p>Nothing here is saved. That&apos;s the point.</p>
+        </div>
+      </footer>
     </div>
   );
 }

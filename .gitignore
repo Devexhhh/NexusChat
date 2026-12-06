@@ -44,3 +44,8 @@ build_output.txt
 Dockerfile
 
 frontend/node_modules
+# build output in subprojects
+frontend/.next/
+backend/dist/
+node_modules/
+.claude/

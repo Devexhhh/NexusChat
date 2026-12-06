@@ -1,28 +1,46 @@
-import type { Metadata } from "next";
-import { Raleway } from "next/font/google";
+import type { Metadata, Viewport } from "next";
+import localFont from "next/font/local";
+import { Funnel_Display } from "next/font/google";
+import { Providers } from "./providers";
 import "./globals.css";
 
-const raleway = Raleway({
-  variable: "--font-raleway",
+// Sinistre by Collletttivo (Jules Durand), SIL Open Font License — see /fonts/Sinistre-OFL.txt
+const sinistre = localFont({
+  variable: "--font-sinistre",
+  display: "swap",
+  src: [
+    { path: "../public/fonts/Sinistre-Regular.woff2", weight: "400", style: "normal" },
+    { path: "../public/fonts/Sinistre-Bold.woff2", weight: "700", style: "normal" },
+    { path: "../public/fonts/Sinistre-Dark.woff2", weight: "900", style: "normal" },
+  ],
+});
+
+const funnel = Funnel_Display({
+  variable: "--font-funnel",
   subsets: ["latin"],
+  display: "swap",
 });
 
 export const metadata: Metadata = {
-  title: "Nexus Chat",
-  description: "A fast, modern websocket chat client",
+  title: "Nexus — chat rooms that vanish when everyone leaves",
+  description:
+    "Open a chat room, share the link, talk. No sign-up, nothing saved: when the last person leaves, the room and its messages are deleted.",
+  openGraph: {
+    title: "Nexus",
+    description: "Chat rooms that vanish when everyone leaves.",
+    type: "website",
+  },
 };
 
-export default function RootLayout({
-  children,
-}: Readonly<{
-  children: React.ReactNode;
-}>) {
+export const viewport: Viewport = {
+  themeColor: "#0b1033",
+};
+
+export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" className="dark">
-      <body
-        className={`${raleway.variable} antialiased bg-black text-white min-h-screen`}
-      >
-        {children}
+    <html lang="en" className={`${sinistre.variable} ${funnel.variable}`}>
+      <body className="antialiased min-h-dvh">
+        <Providers>{children}</Providers>
       </body>
     </html>
   );
