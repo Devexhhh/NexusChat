@@ -1,4 +1,3 @@
-import Image from "next/image";
 import { ArrowRight } from "lucide-react";
 import { Wordmark } from "./components/Wordmark";
 import { SiteNav } from "./components/SiteNav";
@@ -57,15 +56,6 @@ export default function Landing() {
       <main className="relative">
         {/* ── Hero: fills the first screen, copy centred in the viewport ── */}
         <section className="mx-auto flex min-h-[calc(100dvh-4.5rem)] max-w-6xl flex-col items-center justify-center px-5 pb-[4.5rem] text-center sm:px-8">
-          <Image
-            src="/logo.webp"
-            alt="Nexus"
-            width={76}
-            height={76}
-            priority
-            className="mb-7 h-[4.75rem] w-[4.75rem] animate-rise drop-shadow-[0_18px_40px_rgba(62,72,130,0.55)]"
-          />
-
           <LiveCount />
 
           <HeroTitle
