@@ -55,7 +55,23 @@
     font-size: 93.75%;
     background: var(--color-ink);
     -webkit-text-size-adjust: 100%;
+    /* Themed scrollbar: indigo handle on deep navy (Firefox, Chrome 121+, Edge). */
+    scrollbar-color: var(--color-indigo) var(--color-ink-deep);
   }
+
+  /* Inner scroll areas (menus, lists) pick up the same colours. */
+  * { scrollbar-color: var(--color-indigo) transparent; }
+
+  /* Safari and older Chromium. */
+  ::-webkit-scrollbar { width: 10px; height: 10px; }
+  ::-webkit-scrollbar-track { background: var(--color-ink-deep); }
+  ::-webkit-scrollbar-thumb {
+    background: var(--color-indigo);
+    border: 2px solid var(--color-ink-deep);
+    border-radius: 999px;
+  }
+  ::-webkit-scrollbar-thumb:hover { background: var(--color-steel); }
+  ::-webkit-scrollbar-corner { background: var(--color-ink-deep); }
 
   body {
     background-color: var(--color-ink);
