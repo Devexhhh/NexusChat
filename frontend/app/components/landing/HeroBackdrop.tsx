@@ -3,13 +3,13 @@
 import MoltenMetal from "../bits/MoltenMetal";
 
 /**
- * React Bits Molten Metal behind the first screen: glowing indigo and steel ribbons
+ * React Bits Molten Metal behind the whole page: glowing indigo and steel ribbons
  * with a cream-hot core, drifting slowly and warming up where the cursor passes.
- * It fades into the plain navy below, so the rest of the page stays calm.
+ * It's fixed to the window, so it stays put while the content scrolls over it.
  */
 export function HeroBackdrop() {
   return (
-    <div className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-dvh min-h-[40rem] overflow-hidden" aria-hidden="true">
+    <div className="pointer-events-none fixed inset-0 -z-10 overflow-hidden" aria-hidden="true">
       <MoltenMetal
         colors={["#3e4882", "#6a7fa3"]}
         coreColor="#ddd2be"
@@ -20,9 +20,8 @@ export function HeroBackdrop() {
         grain={0.04}
         mouseStrength={0.4}
       />
-      {/* Keep the copy readable over the brightest part, and melt into the page below. */}
+      {/* Keep text readable over the brightest part of the screen. */}
       <div className="absolute inset-0 bg-[radial-gradient(ellipse_42%_30%_at_50%_50%,rgb(11_16_51/0.7),rgb(11_16_51/0.3)_60%,transparent_100%)]" />
-      <div className="absolute inset-x-0 bottom-0 h-48 bg-gradient-to-b from-transparent to-ink" />
     </div>
   );
 }
