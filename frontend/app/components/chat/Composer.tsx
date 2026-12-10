@@ -34,6 +34,8 @@ export function Composer({ disabled, onSend, onTyping }: Props) {
       setText("");
       onTyping(false);
     }
+    // Keep the caret (and the phone keyboard) in the box so the next message can follow.
+    ref.current?.focus();
   }
 
   const over = text.length > MAX;
@@ -62,6 +64,7 @@ export function Composer({ disabled, onSend, onTyping }: Props) {
             onTyping(e.target.value.trim().length > 0);
           }}
           onBlur={() => onTyping(false)}
+          enterKeyHint="send"
           onKeyDown={e => {
             if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
               e.preventDefault();
@@ -81,6 +84,9 @@ export function Composer({ disabled, onSend, onTyping }: Props) {
           className="btn btn-cream h-10 w-10 shrink-0 p-0"
           disabled={disabled || !text.trim() || over}
           aria-label="Send message"
+          // Tapping the button would move focus off the textarea and close the phone keyboard.
+          onPointerDown={e => e.preventDefault()}
+          onMouseDown={e => e.preventDefault()}
         >
           <SendHorizontal className="h-[18px] w-[18px]" aria-hidden="true" />
         </button>

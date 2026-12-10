@@ -73,6 +73,40 @@ function useUnreadTitle(roomId: string, messages: ChatMessage[], me: string) {
   }, [roomId]);
 }
 
+/**
+ * While someone is in a room, the browser's Back button (or a phone's back gesture)
+ * shouldn't silently drop them out of the conversation. Keep an extra history entry
+ * in front of the room; when Back uses it up, put it back and ask instead. Reloading
+ * or closing the tab gets the browser's own "leave site?" prompt.
+ */
+function useBackGuard(onBack: () => void) {
+  const onBackRef = useRef(onBack);
+  useEffect(() => {
+    onBackRef.current = onBack;
+  });
+
+  useEffect(() => {
+    const arm = () =>
+      window.history.pushState({ ...window.history.state, nexusGuard: true }, "", window.location.href);
+    if (!window.history.state?.nexusGuard) arm();
+
+    const onPop = () => {
+      arm();
+      onBackRef.current();
+    };
+    const onUnload = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = "";
+    };
+    window.addEventListener("popstate", onPop);
+    window.addEventListener("beforeunload", onUnload);
+    return () => {
+      window.removeEventListener("popstate", onPop);
+      window.removeEventListener("beforeunload", onUnload);
+    };
+  }, []);
+}
+
 function typingText(names: string[]) {
   if (names.length === 0) return "";
   if (names.length === 1) return `${names[0]} is typing`;
@@ -85,10 +119,24 @@ export function Room(props: RoomProps) {
   const { copied, copy } = useCopy();
   const [peopleOpen, setPeopleOpen] = useState(false);
   const [confirmLeave, setConfirmLeave] = useState(false);
+  const [backPrompt, setBackPrompt] = useState(false);
   const online = status === "open";
   const alone = users.length <= 1;
 
   useUnreadTitle(roomId, messages, me);
+  useBackGuard(() => {
+    setPeopleOpen(false);
+    setConfirmLeave(false);
+    setBackPrompt(true);
+  });
+
+  /** Confirmed from the Back prompt: leave, then carry on to the page before the room. */
+  function leaveAndGoBack() {
+    setBackPrompt(false);
+    onLeave();
+    // Step over the guard entry and the room's own entry.
+    window.history.go(-2);
+  }
 
   useEffect(() => {
     if (!notice) return;
@@ -97,16 +145,17 @@ export function Room(props: RoomProps) {
   }, [notice, onDismissNotice]);
 
   useEffect(() => {
-    if (!peopleOpen && !confirmLeave) return;
+    if (!peopleOpen && !confirmLeave && !backPrompt) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         setPeopleOpen(false);
         setConfirmLeave(false);
+        setBackPrompt(false);
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [peopleOpen, confirmLeave]);
+  }, [peopleOpen, confirmLeave, backPrompt]);
 
   function leave() {
     if (alone && !confirmLeave) {
@@ -240,6 +289,41 @@ export function Room(props: RoomProps) {
           <PeopleList users={users} me={me} typing={typing} />
         </aside>
       </div>
+
+      {/* ── Back button prompt ── */}
+      {backPrompt && (
+        <div
+          className="fixed inset-0 z-50 grid place-items-center p-5"
+          role="alertdialog"
+          aria-modal="true"
+          aria-labelledby="back-title"
+          aria-describedby="back-desc"
+        >
+          <button
+            className="absolute inset-0 bg-ink-deep/75 backdrop-blur-sm"
+            onClick={() => setBackPrompt(false)}
+            aria-label="Stay in the room"
+          />
+          <div className="frame w-full max-w-sm p-6 animate-rise">
+            <p id="back-title" className="font-display text-[1.6rem] leading-tight">
+              Leave {roomId}?
+            </p>
+            <p id="back-desc" className="mt-2 text-sm leading-relaxed text-steel">
+              {alone
+                ? "You're the last one here. Leaving closes the room and deletes its messages."
+                : "You'll leave the conversation. While the room is open, the invite link brings you back."}
+            </p>
+            <div className="mt-6 flex gap-2">
+              <button autoFocus onClick={() => setBackPrompt(false)} className="btn btn-cream btn-sm flex-1">
+                Stay in the room
+              </button>
+              <button onClick={leaveAndGoBack} className="btn btn-line btn-sm">
+                {alone ? "Leave and close" : "Leave"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* ── Mobile people sheet ── */}
       {peopleOpen && (
