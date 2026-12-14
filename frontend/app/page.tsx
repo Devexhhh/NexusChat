@@ -56,7 +56,7 @@ export default function Landing() {
 
       <main className="relative">
         {/* ── Hero: fills the first screen, copy centred in the viewport ── */}
-        <section className="mx-auto flex min-h-[calc(100dvh-4.5rem)] max-w-6xl flex-col items-center justify-center px-5 pb-[4.5rem] text-center sm:px-8">
+        <section className="mx-auto flex min-h-[calc(100dvh-4.5rem-var(--sa-top))] max-w-6xl flex-col items-center justify-center px-5 pb-[calc(4.5rem+var(--sa-top))] text-center sm:px-8">
           <LiveCount />
 
           <HeroTitle
@@ -163,7 +163,7 @@ export default function Landing() {
         </section>
       </main>
 
-      <footer className="border-t hairline">
+      <footer className="border-t hairline pb-[var(--sa-bottom)]">
         <div className="mx-auto flex max-w-6xl flex-col gap-4 px-5 py-8 text-[0.85rem] text-steel sm:flex-row sm:items-center sm:justify-between sm:px-8">
           <Wordmark />
           <p>Nothing here is saved. That&apos;s the point.</p>

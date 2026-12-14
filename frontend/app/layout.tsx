@@ -35,6 +35,9 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   themeColor: "#0b1033",
+  // Lets the page draw under phone status/gesture bars (and the Android app's system bars);
+  // the --sa-* safe-area variables keep content clear of them.
+  viewportFit: "cover",
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {

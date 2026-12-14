@@ -94,7 +94,7 @@ export function Composer(props: Props) {
 
   return (
     <form
-      className="relative mx-auto w-full max-w-3xl px-4 pb-4 sm:px-6 sm:pb-6"
+      className="relative mx-auto w-full max-w-3xl px-4 pb-[calc(1rem+var(--sa-bottom))] sm:px-6 sm:pb-[calc(1.5rem+var(--sa-bottom))]"
       onSubmit={e => {
         e.preventDefault();
         submit();

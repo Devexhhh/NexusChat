@@ -99,7 +99,7 @@ export function SiteNav({ onLanding = false, cta = true }: { onLanding?: boolean
   } satisfies React.ComponentProps<typeof PillNav>;
 
   return (
-    <header className="sticky top-0 z-40">
+    <header className="sticky top-0 z-40 pt-[var(--sa-top)]">
       {/* Turns into a blurred bar once the page scrolls, so content never fights the nav. */}
       <div
         className={`pointer-events-none absolute inset-0 border-b bg-ink/90 backdrop-blur-xl transition-[opacity,border-color] duration-500 ${

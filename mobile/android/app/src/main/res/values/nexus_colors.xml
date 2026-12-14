@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Site navy: shows behind the system bars instead of grey if the page can't draw there. -->
+    <color name="nexus_navy">#0B1033</color>
+</resources>

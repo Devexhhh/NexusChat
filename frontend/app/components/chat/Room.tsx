@@ -218,7 +218,7 @@ export function Room(props: RoomProps) {
   return (
     <div className="flex h-dvh flex-col">
       {/* ── Header ── */}
-      <header className="relative z-20 border-b border-line bg-ink/90 backdrop-blur">
+      <header className="relative z-20 border-b border-line bg-ink/90 pt-[var(--sa-top)] backdrop-blur">
         <div className="flex items-center gap-2 px-3 py-3 sm:gap-5 sm:px-6">
           <div className="hidden sm:block">
             <Wordmark />
@@ -380,7 +380,7 @@ export function Room(props: RoomProps) {
       {peopleOpen && (
         <div className="fixed inset-0 z-40 lg:hidden" role="dialog" aria-modal="true" aria-label="People in this room">
           <button className="absolute inset-0 bg-ink-deep/70 backdrop-blur-sm" onClick={() => setPeopleOpen(false)} aria-label="Close" />
-          <div className="absolute inset-x-0 bottom-0 max-h-[75dvh] overflow-y-auto rounded-t-md border-t border-line bg-panel pb-[env(safe-area-inset-bottom)] animate-rise">
+          <div className="absolute inset-x-0 bottom-0 max-h-[75dvh] overflow-y-auto rounded-t-md border-t border-line bg-panel pb-[var(--sa-bottom)] animate-rise">
             <div className="flex justify-end px-3 pt-3">
               <button onClick={() => setPeopleOpen(false)} className="rounded-sm p-2 text-steel hover:text-cream" aria-label="Close people list">
                 <X className="h-5 w-5" aria-hidden="true" />

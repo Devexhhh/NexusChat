@@ -11,5 +11,12 @@
     "backgroundColor": "#0b1033",
     "allowMixedContent": false
   },
-  "appendUserAgent": "NexusApp/android"
+  "appendUserAgent": "NexusApp/android",
+  "plugins": {
+    "SystemBars": {
+      "insetsHandling": "css",
+      "style": "DARK",
+      "initialViewportFitValueHint": "cover"
+    }
+  }
 }

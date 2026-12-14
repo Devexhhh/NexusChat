@@ -15,7 +15,7 @@ export const DOWNLOADS = {
   android: {
     url: `${RELEASES}/Nexus.apk`,
     file: "Nexus.apk",
-    size: "2.5 MB",
+    size: "2.6 MB",
     requires: "Android 8.0 or newer",
   },
 } as const;
