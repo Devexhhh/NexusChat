@@ -9,8 +9,9 @@
   --color-indigo: #3e4882;
   --color-steel: #6a7fa3;
   --color-cream: #ddd2be;
-  --color-line: rgb(106 127 163 / 0.2);
-  --color-line-strong: rgb(106 127 163 / 0.38);
+  --color-line: color-mix(in srgb, var(--color-steel) 20%, transparent);
+  --color-line-strong: color-mix(in srgb, var(--color-steel) 38%, transparent);
+  --color-shadow: rgb(2 3 15 / 0.95);
   --color-danger: #f0a8a0;
   --color-ok: #a9d6c0;
 
@@ -37,13 +38,42 @@
 }
 
 @keyframes pulse-ring {
-  0%   { box-shadow: 0 0 0 0 rgb(221 210 190 / 0.4); }
-  100% { box-shadow: 0 0 0 7px rgb(221 210 190 / 0); }
+  0%   { box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-cream) 40%, transparent); }
+  100% { box-shadow: 0 0 0 7px transparent; }
 }
 
 @keyframes progress {
   from { transform: scaleY(0); }
   to   { transform: scaleY(1); }
+}
+
+/* ── Themes ─────────────────────────────────────────────────────────
+   Navy is the default (the @theme tokens above). The others swap the same
+   tokens, so every utility and component follows along. Keep in step with
+   app/lib/themes.ts, which the WebGL backgrounds read. */
+@layer base {
+  html[data-theme="blush"] {
+    color-scheme: light;
+    --color-ink: #fde5ec;
+    --color-ink-deep: #fff5f8;
+    --color-panel: #fff9fb;
+    --color-indigo: #e48586;
+    --color-steel: #7d5a9f;
+    --color-cream: #4a2c5e;
+    --color-danger: #b4413c;
+    --color-ok: #2f7d5b;
+    --color-shadow: rgb(145 109 179 / 0.28);
+  }
+
+  html[data-theme="mono"] {
+    --color-ink: #272829;
+    --color-ink-deep: #1d1e1f;
+    --color-panel: #303133;
+    --color-indigo: #61677a;
+    --color-steel: #a2a7b4;
+    --color-cream: #fff6e0;
+    --color-shadow: rgb(0 0 0 / 0.7);
+  }
 }
 
 /* ── Base ──────────────────────────────────────────────────────────── */
@@ -55,7 +85,7 @@
     font-size: 93.75%;
     background: var(--color-ink);
     -webkit-text-size-adjust: 100%;
-    /* Themed scrollbar: indigo handle on deep navy (Firefox, Chrome 121+, Edge). */
+    /* Themed scrollbar: accent handle on the deepest surface (Firefox, Chrome 121+, Edge). */
     scrollbar-color: var(--color-indigo) var(--color-ink-deep);
   }
 
@@ -81,7 +111,7 @@
   }
 
   ::selection {
-    background: rgb(221 210 190 / 0.85);
+    background: color-mix(in srgb, var(--color-cream) 85%, transparent);
     color: var(--color-ink);
   }
 
@@ -128,14 +158,17 @@
   .btn:disabled { opacity: 0.4; cursor: not-allowed; }
 
   .btn-cream { background: var(--color-cream); color: var(--color-ink); }
-  .btn-cream:hover:not(:disabled) { background: #ebe2d2; }
+  .btn-cream:hover:not(:disabled) { background: color-mix(in srgb, var(--color-cream) 88%, var(--color-ink)); }
 
   .btn-line {
     border: 1px solid var(--color-line-strong);
     color: var(--color-cream);
-    background: rgb(11 16 51 / 0.4);
+    background: color-mix(in srgb, var(--color-ink) 40%, transparent);
   }
-  .btn-line:hover:not(:disabled) { border-color: var(--color-steel); background: rgb(62 72 130 / 0.25); }
+  .btn-line:hover:not(:disabled) {
+    border-color: var(--color-steel);
+    background: color-mix(in srgb, var(--color-indigo) 25%, transparent);
+  }
 
   .btn-sm { height: 2.25rem; padding: 0 0.85rem; font-size: 0.72rem; }
   .btn-icon { width: 2.75rem; padding: 0; }
@@ -146,27 +179,49 @@
     height: 2.75rem;
     padding: 0 0.9rem;
     border-radius: 3px;
-    background: rgb(6 9 32 / 0.7);
+    background: color-mix(in srgb, var(--color-ink-deep) 70%, transparent);
     border: 1px solid var(--color-line-strong);
     color: var(--color-cream);
     font-size: 0.98rem;
     transition: border-color 160ms, box-shadow 160ms;
   }
-  .field::placeholder { color: rgb(106 127 163 / 0.8); }
+  .field::placeholder { color: color-mix(in srgb, var(--color-steel) 80%, transparent); }
   .field:hover { border-color: var(--color-steel); }
-  .field:focus { outline: none; border-color: var(--color-cream); box-shadow: 0 0 0 3px rgb(221 210 190 / 0.12); }
+  .field:focus { outline: none; border-color: var(--color-cream); box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-cream) 12%, transparent); }
 
   /* The window chrome around product shots. */
   .frame {
     position: relative;
     border: 1px solid var(--color-line-strong);
     border-radius: 10px;
-    background: rgb(6 9 32 / 0.82);
-    box-shadow: 0 40px 120px -40px rgb(2 3 15 / 0.95), inset 0 1px 0 rgb(221 210 190 / 0.06);
+    background: color-mix(in srgb, var(--color-ink-deep) 82%, transparent);
+    box-shadow:
+      0 40px 120px -40px var(--color-shadow),
+      inset 0 1px 0 color-mix(in srgb, var(--color-cream) 6%, transparent);
     backdrop-filter: blur(10px);
   }
 
   .hairline { border-color: var(--color-line); }
+
+  /* Theme switch: the View Transition reveal is driven from lib/theme.ts. */
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation: none;
+    mix-blend-mode: normal;
+  }
+  ::view-transition-new(root) { z-index: 2; }
+  /* Fallback for browsers without View Transitions: cross-fade colours briefly. */
+  html.theme-fade,
+  html.theme-fade *,
+  html.theme-fade *::before,
+  html.theme-fade *::after {
+    transition: background-color 0.4s ease, color 0.4s ease, border-color 0.4s ease, fill 0.4s ease !important;
+  }
+
+  /* Per-person name colours are pastel tints; on the light theme, deepen them for contrast. */
+  html[data-theme="blush"] .name-ink { filter: brightness(0.48) saturate(1.7); }
+  /* Text that sits on a pastel name tint (avatars) stays dark in every theme. */
+  .on-tint { color: #1d1b2e; }
 
   .typing-dot {
     width: 4px;

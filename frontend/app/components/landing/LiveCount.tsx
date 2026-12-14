@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { NumberTicker } from "../magicui/number-ticker";
 import ShinyText from "../bits/ShinyText";
 import { healthUrl } from "../../lib/config";
+import { useTheme } from "../../lib/theme";
 
 type Stats = { rooms: number; people: number };
 
@@ -12,6 +13,7 @@ type Stats = { rooms: number; people: number };
  * sleeping free-tier server, so it's warm by the time the visitor opens a room.
  */
 export function LiveCount() {
+  const { palette } = useTheme();
   const [stats, setStats] = useState<Stats | null>(null);
   const [waking, setWaking] = useState(false);
 
@@ -62,7 +64,7 @@ export function LiveCount() {
         aria-hidden="true"
       />
       <span aria-live="polite">
-        {stats ? label : <ShinyText text={String(label)} color="#6a7fa3" shineColor="#ddd2be" speed={3} />}
+        {stats ? label : <ShinyText text={String(label)} color={palette.steel} shineColor={palette.cream} speed={3} />}
       </span>
     </div>
   );

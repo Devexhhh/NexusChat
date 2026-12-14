@@ -10,6 +10,12 @@ Chat rooms that disappear when everyone leaves. Pick a name, open a room, share 
 - Word room codes (`quiet-otter-42`) and invite links (`/chat?room=…`)
 - The last 50 messages are kept while a room is open, so late joiners can catch up
 - Typing indicators, live list of who's in the room
+- Reactions, Telegram style: one per person per message (👍 ❤️ 😂 😮 😢 🔥 👏 🎉); double-click or double-tap for a quick 👍
+- Replies: swipe a message left on touch screens, or use the hover Reply button or the right-click menu on desktop
+- Edit your own messages (right-click → Edit, the hover pencil, or Up arrow in an empty box); others see "edited", and quotes of the message update
+- Free animated stickers (Google's Noto Animated Emoji, CC BY 4.0), no key needed
+- GIFs from KLIPY (needs a free API key, see Deploy)
+- Themes: Navy (default), Blush and Mono, saved in the browser
 - One name per person per room
 - Automatic reconnect: after a dropped connection or a server restart you're put back in the same room
 - Wakes a sleeping Render instance on page load and explains the wait in the lobby
@@ -44,13 +50,21 @@ npm run dev
 **Vercel (frontend)**: root directory `frontend`. Set the environment variable
 `NEXT_PUBLIC_WS_URL=wss://<your-service>.onrender.com/ws`.
 
+**GIFs**: create a free API key in the KLIPY Partner Panel (https://partner.klipy.com) and set it on Vercel as
+`KLIPY_API_KEY` (server-side only, no `NEXT_PUBLIC_` prefix). Testing keys allow 100 requests an hour; request
+production access in the panel for more. Without a key the GIF picker says GIFs aren't switched on.
+The backend only accepts GIF URLs from `klipy.com` and `fonts.gstatic.com` (stickers) and their subdomains;
+if KLIPY serves media from another host, set `GIF_HOSTS=klipy.com,fonts.gstatic.com,other-host.com` on Render.
+
 The frontend derives the wake-up URL (`https://<your-service>.onrender.com/health`) from that variable.
 
 ## Protocol
 
-Client → server: `create {username}`, `join {roomId, username, rejoin?}`, `message {message}`, `typing {isTyping}`, `leave`.
+Client → server: `create {username}`, `join {roomId, username, rejoin?}`, `message {message, replyTo?, gif?}`, `react {messageId, emoji}`, `edit {messageId, message}` (author only), `typing {isTyping}`, `leave`.
 Every client message may include a `clientId` (per browser tab) so a reconnect can replace its own stale connection.
 
-Server → client: `room_created` / `joined {roomId, history, users}`, `message {id, username, message, ts}`, `system {id, message, ts}`, `presence {users}`, `typing {username, isTyping}`, `left`, `error {code, message}`.
+Server → client: `room_created` / `joined {roomId, history, users}`, `message {id, username, message, ts, replyTo?, gif?, reactions?, editedAt?}`, `reaction {messageId, reactions}`, `edited {messageId, message, editedAt, replyText?}`, `system {id, message, ts}`, `presence {users}`, `typing {username, isTyping}`, `left`, `error {code, message}`.
 
-Error codes: `ROOM_NOT_FOUND`, `NAME_TAKEN`, `ROOM_FULL`, `INVALID_NAME`, `TOO_LONG`, `RATE_LIMITED`.
+`gif` is `{url, width, height, title}`; `replyTo` is a snapshot `{id, username, text}`; `reactions` maps each emoji to the names who picked it.
+
+Error codes: `ROOM_NOT_FOUND`, `NAME_TAKEN`, `ROOM_FULL`, `INVALID_NAME`, `TOO_LONG`, `RATE_LIMITED`, `BAD_GIF`.

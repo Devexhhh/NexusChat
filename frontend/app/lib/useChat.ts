@@ -3,9 +3,45 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { WS_URL, healthUrl } from "./config";
 
-export type ChatMessage =
-  | { kind: "chat"; id: string; username: string; text: string; ts: number }
-  | { kind: "system"; id: string; text: string; ts: number };
+export interface GifAttachment {
+  url: string;
+  width: number;
+  height: number;
+  title: string;
+}
+
+export interface ReplySnapshot {
+  id: string;
+  username: string;
+  text: string;
+}
+
+/** emoji → usernames who reacted with it. */
+export type Reactions = Record<string, string[]>;
+
+export interface ChatLine {
+  kind: "chat";
+  id: string;
+  username: string;
+  text: string;
+  ts: number;
+  gif?: GifAttachment;
+  replyTo?: ReplySnapshot;
+  reactions: Reactions;
+  /** When the author last edited the text. */
+  editedAt?: number;
+}
+
+export type ChatMessage = ChatLine | { kind: "system"; id: string; text: string; ts: number };
+
+/** Same set the server accepts. */
+export const REACTIONS = ["👍", "❤️", "😂", "😮", "😢", "🔥", "👏", "🎉"] as const;
+export const QUICK_REACTION = "👍";
+
+export interface SendOptions {
+  replyTo?: string;
+  gif?: GifAttachment;
+}
 
 export type ConnectionStatus = "connecting" | "open" | "reconnecting";
 
@@ -41,11 +77,38 @@ function getClientId(): string {
 
 type Incoming = Record<string, unknown>;
 
+function toReactions(raw: unknown): Reactions {
+  if (!raw || typeof raw !== "object") return {};
+  const out: Reactions = {};
+  for (const [emoji, names] of Object.entries(raw as Record<string, unknown>)) {
+    if (Array.isArray(names) && names.length) out[emoji] = names.map(String);
+  }
+  return out;
+}
+
 function toMessage(raw: Incoming): ChatMessage | null {
   const id = typeof raw.id === "string" ? raw.id : localId();
   const ts = typeof raw.ts === "number" ? raw.ts : Date.now();
   if (raw.type === "message") {
-    return { kind: "chat", id, ts, username: String(raw.username ?? "Someone"), text: String(raw.message ?? "") };
+    const g = raw.gif as Partial<GifAttachment> | undefined;
+    const r = raw.replyTo as Partial<ReplySnapshot> | undefined;
+    return {
+      kind: "chat",
+      id,
+      ts,
+      username: String(raw.username ?? "Someone"),
+      text: String(raw.message ?? ""),
+      gif:
+        g && typeof g.url === "string"
+          ? { url: g.url, width: Number(g.width) || 200, height: Number(g.height) || 200, title: String(g.title ?? "GIF") }
+          : undefined,
+      replyTo:
+        r && typeof r.id === "string"
+          ? { id: r.id, username: String(r.username ?? "Someone"), text: String(r.text ?? "") }
+          : undefined,
+      reactions: toReactions(raw.reactions),
+      editedAt: typeof raw.editedAt === "number" ? raw.editedAt : undefined,
+    };
   }
   if (raw.type === "system") {
     return { kind: "system", id, ts, text: String(raw.message ?? "") };
@@ -158,6 +221,29 @@ export function useChat() {
           return;
         }
 
+        case "reaction": {
+          const messageId = String(data.messageId ?? "");
+          const reactions = toReactions(data.reactions);
+          setMessages(prev => prev.map(m => (m.kind === "chat" && m.id === messageId ? { ...m, reactions } : m)));
+          return;
+        }
+
+        case "edited": {
+          const messageId = String(data.messageId ?? "");
+          const text = String(data.message ?? "");
+          const editedAt = typeof data.editedAt === "number" ? data.editedAt : Date.now();
+          const replyText = typeof data.replyText === "string" ? data.replyText : undefined;
+          setMessages(prev =>
+            prev.map(m => {
+              if (m.kind !== "chat") return m;
+              if (m.id === messageId) return { ...m, text, editedAt };
+              if (replyText !== undefined && m.replyTo?.id === messageId) return { ...m, replyTo: { ...m.replyTo, text: replyText } };
+              return m;
+            }),
+          );
+          return;
+        }
+
         case "presence": {
           if (Array.isArray(data.users)) {
             setRoom(prev => (prev ? { ...prev, users: data.users as string[] } : prev));
@@ -195,7 +281,7 @@ export function useChat() {
           };
           pendingRef.current = false;
           setPending(false);
-          const inRoom = ["RATE_LIMITED", "TOO_LONG"].includes(err.code);
+          const inRoom = ["RATE_LIMITED", "TOO_LONG", "BAD_GIF"].includes(err.code);
           if (inRoom) {
             setNotice(err);
           } else {
@@ -313,10 +399,23 @@ export function useChat() {
   );
 
   const sendMessage = useCallback(
-    (text: string) => {
+    (text: string, options: SendOptions = {}) => {
       const clean = text.trim();
-      if (!clean) return false;
-      return rawSend({ type: "message", message: clean });
+      if (!clean && !options.gif) return false;
+      return rawSend({ type: "message", message: clean, replyTo: options.replyTo, gif: options.gif });
+    },
+    [rawSend],
+  );
+
+  /** Toggles a reaction; picking a different one replaces yours (the server decides). */
+  const react = useCallback((messageId: string, emoji: string) => rawSend({ type: "react", messageId, emoji }), [rawSend]);
+
+  /** Change the text of one of your own messages. */
+  const editMessage = useCallback(
+    (messageId: string, text: string) => {
+      const clean = text.trim();
+      if (clean.length > 2000) return false;
+      return rawSend({ type: "edit", messageId, message: clean });
     },
     [rawSend],
   );
@@ -371,6 +470,8 @@ export function useChat() {
     joinRoom,
     sendMessage,
     sendTyping,
+    react,
+    editMessage,
     leave,
     cancel,
     dismissNotice: () => setNotice(null),

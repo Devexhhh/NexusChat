@@ -2,6 +2,7 @@
 
 import { memo, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { colorFor } from "../../lib/config";
+import { useTheme } from "../../lib/theme";
 import DecryptedText from "../bits/DecryptedText";
 import GradualBlur from "../bits/GradualBlur";
 
@@ -75,6 +76,7 @@ const RoomTitle = memo(function RoomTitle({ room }: { room: string }) {
 });
 
 export function HeroDemo() {
+  const { palette } = useTheme();
   const [scriptIndex, setScriptIndex] = useState(0);
   const [shownState, setShown] = useState(0);
   const [phaseState, setPhase] = useState<Phase>("playing");
@@ -155,8 +157,8 @@ export function HeroDemo() {
             {[...present].map(name => (
               <li key={name} className="flex items-center gap-2 text-[0.85rem] animate-rise">
                 <span
-                  className="flex h-5 w-5 items-center justify-center rounded-[3px] text-[0.65rem] font-semibold text-ink"
-                  style={{ background: name === ME ? "#ddd2be" : colorFor(name) }}
+                  className={`flex h-5 w-5 items-center justify-center rounded-[3px] text-[0.65rem] font-semibold ${name === ME ? "text-ink" : "on-tint"}`}
+                  style={{ background: name === ME ? palette.cream : colorFor(name) }}
                 >
                   {name[0]}
                 </span>
@@ -207,7 +209,7 @@ export function HeroDemo() {
                 if (line.kind === "typing") {
                   return (
                     <li key={key} className={`flex items-center gap-2 text-[0.8rem] text-steel ${cls}`} style={{ animationDelay: delay }}>
-                      <span className="flex gap-1" style={{ color: colorFor(line.who) }}>
+                      <span className="name-ink flex gap-1" style={{ color: colorFor(line.who) }}>
                         <span className="typing-dot" />
                         <span className="typing-dot" />
                         <span className="typing-dot" />
@@ -225,7 +227,7 @@ export function HeroDemo() {
                     style={{ animationDelay: delay }}
                   >
                     {!mine && (
-                      <span className="mb-1 px-0.5 text-[0.72rem] font-semibold" style={{ color: colorFor(line.who) }}>
+                      <span className="name-ink mb-1 px-0.5 text-[0.72rem] font-semibold" style={{ color: colorFor(line.who) }}>
                         {line.who}
                       </span>
                     )}

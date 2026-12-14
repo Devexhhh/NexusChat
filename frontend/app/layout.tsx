@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import { Funnel_Display } from "next/font/google";
 import { Providers } from "./providers";
+import { THEME_BOOT_SCRIPT } from "./lib/themes";
 import "./globals.css";
 
 // Sinistre by Collletttivo (Jules Durand), SIL Open Font License — see /fonts/Sinistre-OFL.txt
@@ -38,7 +39,11 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" className={`${sinistre.variable} ${funnel.variable}`}>
+    // The boot script may set data-theme before React hydrates, hence suppressHydrationWarning.
+    <html lang="en" className={`${sinistre.variable} ${funnel.variable}`} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_BOOT_SCRIPT }} />
+      </head>
       <body className="antialiased min-h-dvh">
         <Providers>{children}</Providers>
       </body>

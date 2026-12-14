@@ -3,12 +3,13 @@
 import { useEffect, useRef, useState } from "react";
 import { Check, Link2, LogOut, Users, X } from "lucide-react";
 import { Wordmark } from "../Wordmark";
+import { ThemePicker } from "../ThemePicker";
 import { Avatar } from "./Avatar";
 import { MessageList } from "./MessageList";
 import { Composer } from "./Composer";
 import { ChatBackdrop } from "./ChatBackdrop";
 import { inviteLink } from "../../lib/config";
-import type { ChatError, ChatMessage, ConnectionStatus } from "../../lib/useChat";
+import type { ChatError, ChatLine, ChatMessage, ConnectionStatus, GifAttachment, SendOptions } from "../../lib/useChat";
 
 interface RoomProps {
   roomId: string;
@@ -19,7 +20,9 @@ interface RoomProps {
   status: ConnectionStatus;
   notice: ChatError | null;
   onDismissNotice: () => void;
-  onSend: (text: string) => boolean;
+  onSend: (text: string, options?: SendOptions) => boolean;
+  onReact: (messageId: string, emoji: string) => void;
+  onEdit: (messageId: string, text: string) => boolean;
   onTyping: (isTyping: boolean) => void;
   onLeave: () => void;
 }
@@ -115,7 +118,33 @@ function typingText(names: string[]) {
 }
 
 export function Room(props: RoomProps) {
-  const { roomId, users, me, messages, typing, status, notice, onDismissNotice, onSend, onTyping, onLeave } = props;
+  const { roomId, users, me, messages, typing, status, notice, onDismissNotice, onSend, onReact, onEdit, onTyping, onLeave } = props;
+  const [replyTo, setReplyTo] = useState<ChatLine | null>(null);
+  const [editing, setEditing] = useState<ChatLine | null>(null);
+
+  function startReply(m: ChatLine) {
+    setEditing(null);
+    setReplyTo(m);
+  }
+
+  function startEdit(m: ChatLine) {
+    if (m.username !== me) return;
+    setReplyTo(null);
+    setEditing(m);
+  }
+
+  function editLast() {
+    for (let i = messages.length - 1; i >= 0; i--) {
+      const m = messages[i];
+      if (m.kind === "chat" && m.username === me) return startEdit(m);
+    }
+  }
+
+  function send(text: string, gif?: GifAttachment) {
+    const ok = onSend(text, { replyTo: replyTo?.id, gif });
+    if (ok) setReplyTo(null);
+    return ok;
+  }
   const { copied, copy } = useCopy();
   const [peopleOpen, setPeopleOpen] = useState(false);
   const [confirmLeave, setConfirmLeave] = useState(false);
@@ -201,10 +230,13 @@ export function Room(props: RoomProps) {
             <p className="text-sm leading-tight text-steel">{peopleLabel}</p>
           </div>
 
+          <ThemePicker />
+
           <button onClick={() => copy(inviteLink(roomId))} className="btn btn-line btn-sm" aria-live="polite">
             {copied ? <Check className="h-4 w-4 text-ok" aria-hidden="true" /> : <Link2 className="h-4 w-4" aria-hidden="true" />}
-            <span className="hidden sm:inline">{copied ? "Copied" : "Copy invite link"}</span>
-            <span className="sr-only sm:hidden">{copied ? "Invite link copied" : "Copy invite link"}</span>
+            {/* Full label only on wide screens, so the room name keeps its room. */}
+            <span className="hidden lg:inline">{copied ? "Copied" : "Copy invite link"}</span>
+            <span className="sr-only lg:hidden">{copied ? "Invite link copied" : "Copy invite link"}</span>
           </button>
 
           <button
@@ -256,7 +288,7 @@ export function Room(props: RoomProps) {
       <div className="flex min-h-0 flex-1">
         <section className="relative isolate flex min-w-0 flex-1 flex-col" aria-label="Conversation">
           <ChatBackdrop />
-          <MessageList messages={messages} me={me} empty={empty} />
+          <MessageList messages={messages} me={me} empty={empty} onReply={startReply} onReact={onReact} onEdit={startEdit} />
 
           <div className="mx-auto h-6 w-full max-w-3xl px-6 text-sm text-steel" aria-live="polite">
             {typing.length > 0 && (
@@ -282,7 +314,22 @@ export function Room(props: RoomProps) {
             </div>
           )}
 
-          <Composer disabled={!online} onSend={onSend} onTyping={onTyping} />
+          <Composer
+            disabled={!online}
+            replyTo={replyTo}
+            onCancelReply={() => setReplyTo(null)}
+            editing={editing}
+            onCancelEdit={() => setEditing(null)}
+            onSaveEdit={text => {
+              const ok = !!editing && onEdit(editing.id, text);
+              if (ok) setEditing(null);
+              return ok;
+            }}
+            onEditLast={editLast}
+            onSend={text => send(text)}
+            onSendGif={gif => send("", gif)}
+            onTyping={onTyping}
+          />
         </section>
 
         <aside className="hidden w-72 shrink-0 border-l border-line lg:block" aria-label="People in this room">

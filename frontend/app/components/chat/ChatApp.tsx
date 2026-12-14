@@ -26,6 +26,8 @@ export function ChatApp() {
         notice={chat.notice}
         onDismissNotice={chat.dismissNotice}
         onSend={chat.sendMessage}
+        onReact={chat.react}
+        onEdit={chat.editMessage}
         onTyping={chat.sendTyping}
         onLeave={() => {
           chat.leave();

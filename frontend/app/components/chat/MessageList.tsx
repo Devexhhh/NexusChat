@@ -1,48 +1,43 @@
 "use client";
 
-import { Fragment, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ArrowDown } from "lucide-react";
-import { Avatar } from "./Avatar";
-import { colorFor } from "../../lib/config";
-import type { ChatMessage } from "../../lib/useChat";
+import { MessageMenu, MessageRow, time } from "./Message";
+import type { ChatLine, ChatMessage } from "../../lib/useChat";
 
 const GROUP_WINDOW = 3 * 60 * 1000;
-const URL_RE = /(https?:\/\/[^\s<]+[^\s<.,:;"')\]!?])/g;
-
-function time(ts: number) {
-  return new Date(ts).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-}
-
-function Linkified({ text }: { text: string }) {
-  const parts = text.split(URL_RE);
-  return (
-    <>
-      {parts.map((p, i) =>
-        i % 2 === 1 ? (
-          <a key={i} href={p} target="_blank" rel="noopener noreferrer nofollow" className="break-all underline underline-offset-2">
-            {p}
-          </a>
-        ) : (
-          <Fragment key={i}>{p}</Fragment>
-        ),
-      )}
-    </>
-  );
-}
 
 interface Props {
   messages: ChatMessage[];
   me: string;
   empty: React.ReactNode;
+  onReply: (m: ChatLine) => void;
+  onReact: (id: string, emoji: string) => void;
+  onEdit: (m: ChatLine) => void;
 }
 
-export function MessageList({ messages, me, empty }: Props) {
+export function MessageList({ messages, me, empty, onReply, onReact, onEdit }: Props) {
+  const [menu, setMenu] = useState<{ m: ChatLine; x: number; y: number } | null>(null);
+  const closeMenu = useCallback(() => setMenu(null), []);
+  const openMenu = useCallback((m: ChatLine, x: number, y: number) => setMenu({ m, x, y }), []);
   const ref = useRef<HTMLDivElement>(null);
   const stick = useRef(true);
   const [unseen, setUnseen] = useState(0);
   const lastCount = useRef(messages.length);
 
+  /** Scrolls to the message a reply quotes and flashes it, if it's still loaded. */
+  const jumpTo = useCallback((id: string) => {
+    const target = document.getElementById(`msg-${id}`);
+    if (!target) return;
+    target.scrollIntoView({ behavior: "smooth", block: "center" });
+    target.animate(
+      [{ backgroundColor: "color-mix(in srgb, var(--color-indigo) 35%, transparent)" }, { backgroundColor: "transparent" }],
+      { duration: 1400, easing: "ease-out" },
+    );
+  }, []);
+
   function onScroll() {
+    if (menu) setMenu(null);
     const el = ref.current;
     if (!el) return;
     const nearBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
@@ -89,7 +84,7 @@ export function MessageList({ messages, me, empty }: Props) {
       <div
         ref={ref}
         onScroll={onScroll}
-        className="scroll-quiet h-full overflow-y-auto"
+        className="scroll-quiet h-full overflow-y-auto overflow-x-hidden"
         role="log"
         aria-live="polite"
         aria-label="Messages"
@@ -111,47 +106,29 @@ export function MessageList({ messages, me, empty }: Props) {
               const next = messages[i + 1];
               const startsGroup = !(prev?.kind === "chat" && prev.username === m.username && m.ts - prev.ts < GROUP_WINDOW);
               const endsGroup = !(next?.kind === "chat" && next.username === m.username && next.ts - m.ts < GROUP_WINDOW);
-              const mine = m.username === me;
-
-              if (mine) {
-                return (
-                  <div key={m.id} className={`flex flex-col items-end animate-rise ${startsGroup ? "mt-4" : "mt-1"}`}>
-                    <div
-                      className={`max-w-[min(85%,36rem)] whitespace-pre-wrap break-words rounded-md bg-cream px-3.5 py-2 text-[0.97rem] leading-snug text-ink [&_a]:text-ink ${
-                        endsGroup ? "rounded-br-[2px]" : ""
-                      }`}
-                    >
-                      <Linkified text={m.text} />
-                    </div>
-                    {endsGroup && <span className="mt-1 px-1 text-[0.72rem] text-steel">{time(m.ts)}</span>}
-                  </div>
-                );
-              }
-
               return (
-                <div key={m.id} className={`flex items-end gap-2.5 animate-rise ${startsGroup ? "mt-4" : "mt-1"}`}>
-                  <div className="w-8 shrink-0">{endsGroup && <Avatar name={m.username} />}</div>
-                  <div className="flex min-w-0 flex-col items-start">
-                    {startsGroup && (
-                      <span className="mb-1 px-1 text-[0.8rem] font-semibold" style={{ color: colorFor(m.username) }}>
-                        {m.username}
-                      </span>
-                    )}
-                    <div
-                      className={`max-w-[min(85vw,36rem)] whitespace-pre-wrap break-words rounded-md border hairline bg-panel px-3.5 py-2 text-[0.97rem] leading-snug [&_a]:text-cream ${
-                        endsGroup ? "rounded-bl-[2px]" : ""
-                      }`}
-                    >
-                      <Linkified text={m.text} />
-                    </div>
-                    {endsGroup && <span className="mt-1 px-1 text-[0.72rem] text-steel">{time(m.ts)}</span>}
-                  </div>
-                </div>
+                <MessageRow
+                  key={m.id}
+                  m={m}
+                  me={me}
+                  mine={m.username === me}
+                  startsGroup={startsGroup}
+                  endsGroup={endsGroup}
+                  onReply={onReply}
+                  onReact={onReact}
+                  onEdit={onEdit}
+                  onMenu={openMenu}
+                  onJump={jumpTo}
+                />
               );
             })
           )}
         </div>
       </div>
+
+      {menu && (
+        <MessageMenu m={menu.m} me={me} x={menu.x} y={menu.y} onReact={onReact} onReply={onReply} onEdit={onEdit} onClose={closeMenu} />
+      )}
 
       {unseen > 0 && (
         <button

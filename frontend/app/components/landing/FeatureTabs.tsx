@@ -5,6 +5,7 @@ import { Check, Link2, LogOut } from "lucide-react";
 import DotGrid from "../bits/DotGrid";
 import DecryptedText from "../bits/DecryptedText";
 import { colorFor } from "../../lib/config";
+import { useTheme } from "../../lib/theme";
 
 const TABS = [
   {
@@ -35,6 +36,7 @@ function subscribeReduced(cb: () => void) {
 }
 
 export function FeatureTabs() {
+  const { theme } = useTheme();
   const [active, setActive] = useState(0);
   const [paused, setPaused] = useState(false);
   const reduced = useSyncExternalStore(subscribeReduced, () => window.matchMedia(REDUCED).matches, () => false);
@@ -100,9 +102,9 @@ export function FeatureTabs() {
         className="frame relative h-[24rem] overflow-hidden sm:h-[26rem]"
       >
         <div className="absolute inset-0 opacity-70">
-          <DotGrid dotSize={2.5} gap={20} baseColor="#1f2758" activeColor="#ddd2be" proximity={110} shockRadius={180} />
+          <DotGrid dotSize={2.5} gap={20} baseColor={theme.dots} activeColor={theme.palette.cream} proximity={110} shockRadius={180} />
         </div>
-        <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_30%,rgb(11_16_51/0.85)_85%)]" />
+        <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_30%,color-mix(in_srgb,var(--color-ink)_85%,transparent)_85%)]" />
         <div key={active} className="pointer-events-none relative flex h-full items-center justify-center p-6 animate-rise">
           <Panel index={active} />
         </div>
@@ -168,13 +170,13 @@ function Panel({ index }: { index: number }) {
         {msgs.map(m => (
           <div key={m.text} className="flex items-start gap-2.5">
             <span
-              className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-[3px] text-[0.7rem] font-semibold text-ink"
+              className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-[3px] text-[0.7rem] font-semibold on-tint"
               style={{ background: colorFor(m.who) }}
             >
               {m.who[0]}
             </span>
             <div>
-              <p className="text-[0.72rem] font-semibold" style={{ color: colorFor(m.who) }}>
+              <p className="name-ink text-[0.72rem] font-semibold" style={{ color: colorFor(m.who) }}>
                 {m.who}
               </p>
               <p className="text-[0.9rem]">{m.text}</p>
@@ -185,7 +187,7 @@ function Panel({ index }: { index: number }) {
           <span className="rounded-[6px] bg-cream px-3 py-1.5 text-[0.9rem] text-ink">perfect, thanks</span>
         </div>
         <p className="flex items-center gap-2 pt-1 text-[0.78rem] text-steel">
-          <span className="flex gap-1" style={{ color: colorFor("Jun") }}>
+          <span className="name-ink flex gap-1" style={{ color: colorFor("Jun") }}>
             <span className="typing-dot" />
             <span className="typing-dot" />
             <span className="typing-dot" />

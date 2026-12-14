@@ -6,6 +6,7 @@ import BlurText from "../bits/BlurText";
 import Magnet from "../bits/Magnet";
 import SpotlightCard from "../bits/SpotlightCard";
 import { BorderBeam } from "../magicui/border-beam";
+import { alpha, useTheme } from "../../lib/theme";
 
 export function HeroTitle({ text, className }: { text: string; className?: string }) {
   return (
@@ -26,16 +27,17 @@ export function MagnetLink({ href, children, className }: { href: string; childr
 }
 
 export function Tile({ children }: { children: React.ReactNode }) {
+  const { palette } = useTheme();
   return (
     <SpotlightCard
-      spotlightColor="rgba(221, 210, 190, 0.16)"
+      spotlightColor={alpha(palette.cream, 0.16)}
       spotlightSize={420}
       grain={0.25}
       className="h-full"
       style={
         {
-          "--spotlight-card-surface": "rgba(15, 22, 64, 0.55)",
-          "--spotlight-card-border": "rgba(106, 127, 163, 0.28)",
+          "--spotlight-card-surface": alpha(palette.panel, 0.55),
+          "--spotlight-card-border": alpha(palette.steel, 0.28),
           "--spotlight-card-shadow": "none",
           borderRadius: 8,
           padding: "1.75rem",
@@ -48,5 +50,6 @@ export function Tile({ children }: { children: React.ReactNode }) {
 }
 
 export function Beam() {
-  return <BorderBeam size={220} duration={9} colorFrom="#ddd2be" colorTo="#3e4882" borderWidth={1.25} />;
+  const { palette } = useTheme();
+  return <BorderBeam size={220} duration={9} colorFrom={palette.cream} colorTo={palette.indigo} borderWidth={1.25} />;
 }

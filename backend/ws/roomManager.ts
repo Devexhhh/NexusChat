@@ -8,6 +8,21 @@ export interface CustomWebSocket extends WebSocket {
     clientId?: string;
     isAlive?: boolean;
     sentAt?: number[];
+    reactedAt?: number[];
+}
+
+interface GifAttachment {
+    url: string;
+    width: number;
+    height: number;
+    title: string;
+}
+
+/** A frozen snapshot of the message being replied to, so the quote survives history trimming. */
+interface ReplySnapshot {
+    id: string;
+    username: string;
+    text: string;
 }
 
 interface StoredMessage {
@@ -16,6 +31,12 @@ interface StoredMessage {
     username?: string;
     message: string;
     ts: number;
+    gif?: GifAttachment;
+    replyTo?: ReplySnapshot;
+    /** emoji → usernames, Telegram style: one reaction per person per message. */
+    reactions?: Record<string, string[]>;
+    /** Set when the author edits the text. */
+    editedAt?: number;
 }
 
 interface Room {
@@ -33,6 +54,19 @@ const MAX_ROOM_SIZE = 50;
 const HISTORY_SIZE = 50;
 const RATE_WINDOW_MS = 5000;
 const RATE_MAX_MESSAGES = 12;
+const RATE_MAX_REACTIONS = 20;
+const REPLY_PREVIEW_LENGTH = 140;
+
+export const REACTIONS = ["👍", "❤️", "😂", "😮", "😢", "🔥", "👏", "🎉"];
+
+/**
+ * Hosts GIF messages may point at: KLIPY's CDN, and Google's Noto animated emoji
+ * (fonts.gstatic.com) used for the free stickers. Override with GIF_HOSTS="a.com,b.com".
+ */
+const GIF_HOSTS = (process.env.GIF_HOSTS ?? "klipy.com,fonts.gstatic.com")
+    .split(",")
+    .map(h => h.trim().toLowerCase())
+    .filter(Boolean);
 
 const rooms = new Map<string, Room>();
 
@@ -174,6 +208,53 @@ function isRateLimited(ws: CustomWebSocket): boolean {
     return false;
 }
 
+function isReactionLimited(ws: CustomWebSocket): boolean {
+    const now = Date.now();
+    ws.reactedAt = (ws.reactedAt ?? []).filter(t => now - t < RATE_WINDOW_MS);
+    if (ws.reactedAt.length >= RATE_MAX_REACTIONS) return true;
+    ws.reactedAt.push(now);
+    return false;
+}
+
+function findMessage(room: Room, id: unknown): StoredMessage | undefined {
+    if (typeof id !== "string") return undefined;
+    return room.history.find(m => m.id === id && m.type === "message");
+}
+
+/** Accepts only an https URL on an allow-listed GIF host, with sane dimensions. */
+function cleanGif(raw: unknown): GifAttachment | undefined {
+    if (!raw || typeof raw !== "object") return undefined;
+    const g = raw as Record<string, unknown>;
+    if (typeof g.url !== "string" || g.url.length > 600) return undefined;
+    let url: URL;
+    try {
+        url = new URL(g.url);
+    } catch {
+        return undefined;
+    }
+    const host = url.hostname.toLowerCase();
+    if (url.protocol !== "https:" || !GIF_HOSTS.some(h => host === h || host.endsWith(`.${h}`))) return undefined;
+    const size = (v: unknown) => Math.min(2000, Math.max(1, Math.round(Number(v) || 200)));
+    return {
+        url: url.toString(),
+        width: size(g.width),
+        height: size(g.height),
+        title: typeof g.title === "string" ? g.title.slice(0, 100) : "GIF",
+    };
+}
+
+function replySnapshot(room: Room, id: unknown): ReplySnapshot | undefined {
+    const target = findMessage(room, id);
+    if (!target) return undefined;
+    const sticker = target.gif?.url.startsWith("https://fonts.gstatic.com/");
+    const text = target.message || (target.gif ? (sticker ? `${target.gif.title} Sticker` : "GIF") : "");
+    return {
+        id: target.id,
+        username: target.username ?? "Someone",
+        text: text.length > REPLY_PREVIEW_LENGTH ? `${text.slice(0, REPLY_PREVIEW_LENGTH - 1)}…` : text,
+    };
+}
+
 // ─── Message handler ──────────────────────────────────────────────────────
 
 export function handleMessage(ws: CustomWebSocket, raw: string) {
@@ -267,7 +348,11 @@ export function handleMessage(ws: CustomWebSocket, raw: string) {
             if (!room) return;
 
             const text = typeof data.message === "string" ? data.message.trim() : "";
-            if (!text) return;
+            const gif = data.gif === undefined ? undefined : cleanGif(data.gif);
+            if (data.gif !== undefined && !gif) {
+                return sendError(ws, "BAD_GIF", "That GIF couldn't be sent.");
+            }
+            if (!text && !gif) return;
             if (text.length > MAX_MESSAGE_LENGTH) {
                 return sendError(ws, "TOO_LONG", `Messages can be up to ${MAX_MESSAGE_LENGTH} characters.`);
             }
@@ -282,8 +367,63 @@ export function handleMessage(ws: CustomWebSocket, raw: string) {
                 message: text,
                 ts: Date.now(),
             };
+            if (gif) msg.gif = gif;
+            const replyTo = replySnapshot(room, data.replyTo);
+            if (replyTo) msg.replyTo = replyTo;
             remember(room, msg);
             broadcast(room, { ...msg, clientMsgId: typeof data.clientMsgId === "string" ? data.clientMsgId : undefined });
+            return;
+        }
+
+        case "react": {
+            if (!ws.roomId || !ws.username) return;
+            const room = rooms.get(ws.roomId);
+            if (!room) return;
+            const target = findMessage(room, data.messageId);
+            const emoji = typeof data.emoji === "string" ? data.emoji : "";
+            if (!target || !REACTIONS.includes(emoji)) return;
+            if (isReactionLimited(ws)) return;
+
+            const me = ws.username;
+            const reactions = target.reactions ?? {};
+            const hadThis = reactions[emoji]?.includes(me) ?? false;
+            // One reaction per person: clear any previous one, then add the new one unless it was a toggle-off.
+            for (const key of Object.keys(reactions)) {
+                reactions[key] = reactions[key].filter(u => u !== me);
+                if (reactions[key].length === 0) delete reactions[key];
+            }
+            if (!hadThis) reactions[emoji] = [...(reactions[emoji] ?? []), me];
+            target.reactions = reactions;
+
+            broadcast(room, { type: "reaction", messageId: target.id, reactions });
+            return;
+        }
+
+        case "edit": {
+            if (!ws.roomId || !ws.username) return;
+            const room = rooms.get(ws.roomId);
+            if (!room) return;
+            const target = findMessage(room, data.messageId);
+            // Only the author can edit, and only the text.
+            if (!target || target.username !== ws.username) return;
+            const text = typeof data.message === "string" ? data.message.trim() : "";
+            if (!text && !target.gif) return;
+            if (text.length > MAX_MESSAGE_LENGTH) {
+                return sendError(ws, "TOO_LONG", `Messages can be up to ${MAX_MESSAGE_LENGTH} characters.`);
+            }
+            if (text === target.message) return;
+            if (isRateLimited(ws)) {
+                return sendError(ws, "RATE_LIMITED", "You're sending messages too quickly. Wait a few seconds.");
+            }
+
+            target.message = text;
+            target.editedAt = Date.now();
+            // Keep quotes of this message in replies up to date, like Telegram.
+            const snapshot = replySnapshot(room, target.id);
+            for (const m of room.history) {
+                if (m.replyTo?.id === target.id && snapshot) m.replyTo = snapshot;
+            }
+            broadcast(room, { type: "edited", messageId: target.id, message: text, editedAt: target.editedAt, replyText: snapshot?.text });
             return;
         }
 
