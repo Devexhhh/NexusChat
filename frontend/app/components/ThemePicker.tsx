@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Check, Palette } from "lucide-react";
 import { THEME_IDS, THEMES, useTheme } from "../lib/theme";
 
@@ -9,6 +9,21 @@ export function ThemePicker({ align = "right" }: { align?: "left" | "right" }) {
   const { id, setTheme } = useTheme();
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
+  /** Sideways nudge that keeps the menu on screen when the button sits near an edge. */
+  const [shift, setShift] = useState(0);
+
+  useLayoutEffect(() => {
+    const menu = menuRef.current;
+    if (!open || !menu) return;
+    const pad = 12;
+    const r = menu.getBoundingClientRect();
+    const left = r.left - shift;
+    const right = r.right - shift;
+    const vw = document.documentElement.clientWidth;
+    const next = left < pad ? pad - left : right > vw - pad ? vw - pad - right : 0;
+    if (next !== shift) setShift(next);
+  }, [open, shift]);
 
   useEffect(() => {
     if (!open) return;
@@ -28,7 +43,10 @@ export function ThemePicker({ align = "right" }: { align?: "left" | "right" }) {
     <div ref={ref} className="relative">
       <button
         type="button"
-        onClick={() => setOpen(o => !o)}
+        onClick={() => {
+          setShift(0);
+          setOpen(o => !o);
+        }}
         className="btn btn-line btn-sm btn-icon"
         aria-haspopup="menu"
         aria-expanded={open}
@@ -40,9 +58,11 @@ export function ThemePicker({ align = "right" }: { align?: "left" | "right" }) {
 
       {open && (
         <div
+          ref={menuRef}
           role="menu"
           aria-label="Theme"
-          className={`absolute top-[calc(100%+0.5rem)] z-50 w-60 rounded-md border border-line-strong bg-panel p-1.5 shadow-2xl animate-rise ${
+          style={shift ? { translate: `${shift}px 0` } : undefined}
+          className={`absolute top-[calc(100%+0.5rem)] z-50 w-60 max-w-[calc(100vw-1.5rem)] rounded-md border border-line-strong bg-panel p-1.5 shadow-2xl animate-rise ${
             align === "right" ? "right-0" : "left-0"
           }`}
         >

@@ -84,7 +84,7 @@ export function GifPicker({ onPick, onClose }: { onPick: (gif: GifAttachment) =>
       ref={ref}
       role="dialog"
       aria-label="Choose a GIF"
-      className="absolute bottom-[calc(100%+0.25rem)] left-4 right-4 z-30 flex h-[22rem] flex-col overflow-hidden rounded-md border border-line-strong bg-panel shadow-2xl animate-rise sm:left-6 sm:right-auto sm:w-[25rem]"
+      className="absolute bottom-[calc(100%+0.25rem)] left-4 right-4 z-30 flex h-[min(22rem,calc(100dvh-12rem))] min-h-[9rem] flex-col overflow-hidden rounded-md border border-line-strong bg-panel shadow-2xl animate-rise sm:left-6 sm:right-auto sm:w-[25rem]"
     >
       <div className="flex gap-1 border-b border-line px-2 pt-2" role="tablist" aria-label="Picker">
         {(["gifs", "stickers"] as const).map(t => (

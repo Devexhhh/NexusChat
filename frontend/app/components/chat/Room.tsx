@@ -219,20 +219,24 @@ export function Room(props: RoomProps) {
     <div className="flex h-dvh flex-col">
       {/* ── Header ── */}
       <header className="relative z-20 border-b border-line bg-ink/90 backdrop-blur">
-        <div className="flex items-center gap-3 px-4 py-3 sm:gap-5 sm:px-6">
+        <div className="flex items-center gap-2 px-3 py-3 sm:gap-5 sm:px-6">
           <div className="hidden sm:block">
             <Wordmark />
           </div>
           <span className="hidden h-6 w-px bg-line sm:block" aria-hidden="true" />
 
           <div className="min-w-0 flex-1">
-            <h1 className="font-display truncate text-[1.45rem] leading-tight">{roomId}</h1>
+            <h1 className="font-display truncate text-[1.2rem] leading-tight sm:text-[1.45rem]">{roomId}</h1>
             <p className="text-sm leading-tight text-steel">{peopleLabel}</p>
           </div>
 
           <ThemePicker />
 
-          <button onClick={() => copy(inviteLink(roomId))} className="btn btn-line btn-sm" aria-live="polite">
+          <button
+            onClick={() => copy(inviteLink(roomId))}
+            className="btn btn-line btn-sm shrink-0 max-lg:w-9 max-lg:px-0"
+            aria-live="polite"
+          >
             {copied ? <Check className="h-4 w-4 text-ok" aria-hidden="true" /> : <Link2 className="h-4 w-4" aria-hidden="true" />}
             {/* Full label only on wide screens, so the room name keeps its room. */}
             <span className="hidden lg:inline">{copied ? "Copied" : "Copy invite link"}</span>
@@ -241,7 +245,7 @@ export function Room(props: RoomProps) {
 
           <button
             onClick={() => setPeopleOpen(true)}
-            className="btn btn-line btn-sm lg:hidden"
+            className="btn btn-line btn-sm shrink-0 gap-1.5 max-sm:px-2.5 lg:hidden"
             aria-label={`Show people, ${users.length} in the room`}
           >
             <Users className="h-4 w-4" aria-hidden="true" />
@@ -249,7 +253,7 @@ export function Room(props: RoomProps) {
           </button>
 
           <div className="relative">
-            <button onClick={leave} className="btn btn-line btn-sm" aria-expanded={confirmLeave}>
+            <button onClick={leave} className="btn btn-line btn-sm shrink-0 max-sm:w-9 max-sm:px-0" aria-expanded={confirmLeave}>
               <LogOut className="h-4 w-4" aria-hidden="true" />
               <span className="hidden sm:inline">Leave</span>
               <span className="sr-only sm:hidden">Leave room</span>
@@ -259,7 +263,7 @@ export function Room(props: RoomProps) {
               <div
                 role="dialog"
                 aria-label="Close this room?"
-                className="absolute right-0 top-[calc(100%+0.5rem)] w-72 rounded-md border border-line bg-panel p-4 shadow-2xl animate-rise"
+                className="absolute right-0 top-[calc(100%+0.5rem)] w-72 max-w-[calc(100vw-1.5rem)] rounded-md border border-line bg-panel p-4 shadow-2xl animate-rise"
               >
                 <p className="font-semibold">You&apos;re the last one here.</p>
                 <p className="mt-1 text-sm text-steel">Leaving closes the room and deletes its messages.</p>
