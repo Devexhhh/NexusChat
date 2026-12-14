@@ -81,6 +81,9 @@ function useUnreadTitle(roomId: string, messages: ChatMessage[], me: string) {
  * shouldn't silently drop them out of the conversation. Keep an extra history entry
  * in front of the room; when Back uses it up, put it back and ask instead. Reloading
  * or closing the tab gets the browser's own "leave site?" prompt.
+ *
+ * The Android app asks the page first: its Back button dispatches a cancelable
+ * "nexus:back" event and only navigates or offers to close the app if nobody cancels it.
  */
 function useBackGuard(onBack: () => void) {
   const onBackRef = useRef(onBack);
@@ -101,11 +104,17 @@ function useBackGuard(onBack: () => void) {
       e.preventDefault();
       e.returnValue = "";
     };
+    const onAppBack = (e: Event) => {
+      e.preventDefault();
+      onBackRef.current();
+    };
     window.addEventListener("popstate", onPop);
     window.addEventListener("beforeunload", onUnload);
+    window.addEventListener("nexus:back", onAppBack);
     return () => {
       window.removeEventListener("popstate", onPop);
       window.removeEventListener("beforeunload", onUnload);
+      window.removeEventListener("nexus:back", onAppBack);
     };
   }, []);
 }
@@ -153,9 +162,14 @@ export function Room(props: RoomProps) {
   const alone = users.length <= 1;
 
   useUnreadTitle(roomId, messages, me);
+  // Back closes whatever sheet or prompt is open first, like Android's own back; otherwise it asks.
   useBackGuard(() => {
-    setPeopleOpen(false);
-    setConfirmLeave(false);
+    if (backPrompt || peopleOpen || confirmLeave) {
+      setPeopleOpen(false);
+      setConfirmLeave(false);
+      setBackPrompt(false);
+      return;
+    }
     setBackPrompt(true);
   });
 

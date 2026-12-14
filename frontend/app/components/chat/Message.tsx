@@ -125,10 +125,10 @@ export function MessageRow({ m, me, mine, startsGroup, endsGroup, onReply, onRea
         gifOnly
           ? "overflow-hidden rounded-md"
           : mine
-            ? `max-w-[min(85%,36rem)] whitespace-pre-wrap break-words rounded-md bg-cream px-3.5 py-2 text-[0.97rem] leading-snug text-ink [&_a]:text-ink ${
+            ? `min-w-0 max-w-[min(85vw,36rem)] whitespace-pre-wrap break-words rounded-md bg-cream px-3.5 py-2 text-[0.97rem] leading-snug text-ink [&_a]:text-ink ${
                 endsGroup ? "rounded-br-[2px]" : ""
               }`
-            : `max-w-[min(85vw,36rem)] whitespace-pre-wrap break-words rounded-md border hairline bg-panel px-3.5 py-2 text-[0.97rem] leading-snug [&_a]:text-cream ${
+            : `min-w-0 max-w-[min(85vw,36rem)] whitespace-pre-wrap break-words rounded-md border hairline bg-panel px-3.5 py-2 text-[0.97rem] leading-snug [&_a]:text-cream ${
                 endsGroup ? "rounded-bl-[2px]" : ""
               }`
       }
