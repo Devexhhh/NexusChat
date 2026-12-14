@@ -68,3 +68,22 @@ Server → client: `room_created` / `joined {roomId, history, users}`, `message 
 `gif` is `{url, width, height, title}`; `replyTo` is a snapshot `{id, username, text}`; `reactions` maps each emoji to the names who picked it.
 
 Error codes: `ROOM_NOT_FOUND`, `NAME_TAKEN`, `ROOM_FULL`, `INVALID_NAME`, `TOO_LONG`, `RATE_LIMITED`, `BAD_GIF`.
+
+## Apps
+
+Both apps are thin shells around the live site (`https://nexus-chat-three-swart.vercel.app/`), so site deploys
+reach them without a new install. They add `NexusApp/windows` or `NexusApp/android` to the user agent, which
+hides the "Get the app" section inside them. The landing page links to the files on the latest GitHub
+release (`releases/latest/download/Nexus-Setup.exe` and `Nexus.apk`), so keep those file names.
+
+**Windows (Electron)**: in `desktop/`, `npm install`, then `npm run dist` → `desktop/dist/Nexus-Setup.exe`.
+`npm start` runs it without installing; `NEXUS_URL=http://localhost:3000/` points it at a local site.
+The installer is unsigned, so SmartScreen warns until it builds reputation or is signed with a certificate.
+
+**Android (Capacitor)**: needs JDK 21 and the Android SDK (platform 37, build-tools 37). In `mobile/`,
+`npm install`, `npx cap sync android`, then in `mobile/android` run `gradlew assembleRelease` →
+`app/build/outputs/apk/release/app-release.apk` (publish it as `Nexus.apk`). Set `sdk.dir` in
+`mobile/android/local.properties`. Release builds are signed with the key described by
+`~/.nexus-signing/keystore.properties` (or the file `NEXUS_KEYSTORE_PROPERTIES` points to); it is not in the
+repo. Keep it safe: Android only accepts updates signed with the same key. `npm run icons` regenerates icons
+and splash screens from `mobile/assets/`.

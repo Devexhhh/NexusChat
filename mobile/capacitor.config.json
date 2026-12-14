@@ -1,0 +1,15 @@
+{
+  "appId": "app.nexuschat.mobile",
+  "appName": "Nexus",
+  "webDir": "www",
+  "server": {
+    "url": "https://nexus-chat-three-swart.vercel.app/",
+    "cleartext": false,
+    "errorPath": "index.html"
+  },
+  "android": {
+    "backgroundColor": "#0b1033",
+    "allowMixedContent": false
+  },
+  "appendUserAgent": "NexusApp/android"
+}

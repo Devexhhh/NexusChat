@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'" />
+    <title>Nexus — offline</title>
+    <style>
+      html, body { height: 100%; margin: 0; }
+      body {
+        display: grid; place-items: center; background: #0b1033; color: #ddd2be;
+        font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; text-align: center;
+      }
+      h1 { font-weight: 600; font-size: 1.5rem; margin: 0 0 .5rem; }
+      p { color: #6a7fa3; margin: 0 0 1.5rem; max-width: 22rem; }
+      button {
+        background: #ddd2be; color: #0b1033; border: 0; border-radius: 3px; padding: .75rem 1.4rem;
+        font: 600 .75rem/1 system-ui, sans-serif; letter-spacing: .12em; text-transform: uppercase; cursor: pointer;
+      }
+      button:hover { background: #fff; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>You're offline</h1>
+      <p>Nexus needs an internet connection. Check your connection and try again.</p>
+      <button id="retry" autofocus>Try again</button>
+    </main>
+    <script>
+      const target = "https://nexus-chat-three-swart.vercel.app/";
+      const retry = () => { if (target && /^https:\/\//.test(target)) location.href = target; };
+      document.getElementById("retry").addEventListener("click", retry);
+      window.addEventListener("online", retry);
+    </script>
+  </body>
+</html>

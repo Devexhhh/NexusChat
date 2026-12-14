@@ -1,12 +1,19 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { ArrowRight } from "lucide-react";
 import PillNav, { type PillNavItem } from "./bits/PillNav";
 import { Wordmark } from "./Wordmark";
 import { ThemePicker } from "./ThemePicker";
 import { alpha, useTheme } from "../lib/theme";
+import { IN_APP_UA } from "../lib/themes";
+
+const noop = () => () => {};
+/** True inside the Windows or Android app (never on the server render). */
+function useInApp() {
+  return useSyncExternalStore(noop, () => IN_APP_UA.test(navigator.userAgent), () => false);
+}
 
 const SECTIONS = ["how", "privacy", "questions"] as const;
 
@@ -54,11 +61,13 @@ export function SiteNav({ onLanding = false, cta = true }: { onLanding?: boolean
   const active = useActiveSection(onLanding);
   const { palette } = useTheme();
   const scrolled = useScrolled();
+  const inApp = useInApp();
   const base = onLanding ? "" : "/";
 
   const items: PillNavItem[] = [
     { label: "How it works", href: `${base}#how` },
     { label: "Privacy", href: `${base}#privacy` },
+    ...(inApp ? [] : [{ label: "Get the app", href: `${base}#download` }]),
     { label: "Questions", href: `${base}#questions` },
   ];
 

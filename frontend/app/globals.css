@@ -218,6 +218,9 @@
     transition: background-color 0.4s ease, color 0.4s ease, border-color 0.4s ease, fill 0.4s ease !important;
   }
 
+  /* Inside the Windows and Android apps, hide offers to download them. */
+  html.in-app .hide-in-app { display: none; }
+
   /* Per-person name colours are pastel tints; on the light theme, deepen them for contrast. */
   html[data-theme="blush"] .name-ink { filter: brightness(0.48) saturate(1.7); }
   /* Text that sits on a pastel name tint (avatars) stays dark in every theme. */

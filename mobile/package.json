@@ -1,0 +1,19 @@
+{
+  "name": "nexus-mobile",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Nexus chat rooms for Android (Capacitor shell around the live site)",
+  "license": "UNLICENSED",
+  "scripts": {
+    "sync": "cap sync android",
+    "icons": "capacitor-assets generate --android --iconBackgroundColor #0b1033 --iconBackgroundColorDark #0b1033 --splashBackgroundColor #0b1033 --splashBackgroundColorDark #0b1033"
+  },
+  "dependencies": {
+    "@capacitor/android": "^9.2.0",
+    "@capacitor/core": "^9.2.0"
+  },
+  "devDependencies": {
+    "@capacitor/assets": "^4.0.0",
+    "@capacitor/cli": "^9.2.0"
+  }
+}

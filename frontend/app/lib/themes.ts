@@ -69,5 +69,8 @@ export function isTheme(value: unknown): value is ThemeId {
  */
 export const THEME_BOOT_SCRIPT = `(function(){try{var t=localStorage.getItem(${JSON.stringify(
   STORAGE_KEY,
-)});if(t&&${JSON.stringify(THEME_IDS)}.indexOf(t)>-1&&t!=="navy"){document.documentElement.setAttribute("data-theme",t);}}catch(e){}})();`;
+)});if(t&&${JSON.stringify(THEME_IDS)}.indexOf(t)>-1&&t!=="navy"){document.documentElement.setAttribute("data-theme",t);}}catch(e){}if(navigator.userAgent.indexOf("NexusApp/")>-1)document.documentElement.classList.add("in-app");})();`;
+
+/** The Windows and Android apps add "NexusApp/<platform>" to their user agent. */
+export const IN_APP_UA = /NexusApp\//;
 

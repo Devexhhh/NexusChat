@@ -7,6 +7,7 @@ import { LiveCount } from "./components/landing/LiveCount";
 import { HeroBackdrop } from "./components/landing/HeroBackdrop";
 import { FeatureTabs } from "./components/landing/FeatureTabs";
 import { Beam, HeroTitle, MagnetLink, Tile } from "./components/landing/Effects";
+import { Downloads } from "./components/landing/Downloads";
 
 const PROMISES = [
   {
@@ -117,6 +118,11 @@ export default function Landing() {
             </p>
           </div>
         </section>
+
+        {/* ── Apps ── */}
+        <div className="hide-in-app">
+          <Downloads />
+        </div>
 
         {/* ── Questions ── */}
         <section id="questions" className="scroll-mt-20 border-t hairline">
