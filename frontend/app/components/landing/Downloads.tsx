@@ -1,6 +1,6 @@
 import { Download, Monitor, Smartphone } from "lucide-react";
 import { Tile } from "./Effects";
-import { DOWNLOADS, RELEASES_PAGE } from "../../lib/downloads";
+import { DOWNLOADS } from "../../lib/downloads";
 
 const APPS = [
   {
@@ -60,14 +60,6 @@ export function Downloads() {
             </Tile>
           ))}
         </div>
-
-        <p className="mt-8 text-[0.85rem] text-steel">
-          Every version is listed on the{" "}
-          <a href={RELEASES_PAGE} className="underline underline-offset-2 hover:text-cream" target="_blank" rel="noopener noreferrer">
-            releases page
-          </a>
-          .
-        </p>
       </div>
     </section>
   );

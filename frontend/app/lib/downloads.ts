@@ -19,5 +19,3 @@ export const DOWNLOADS = {
     requires: "Android 8.0 or newer",
   },
 } as const;
-
-export const RELEASES_PAGE = "https://github.com/Devexhhh/NexusChat/releases/latest";
